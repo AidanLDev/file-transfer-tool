@@ -95,6 +95,7 @@ class FileTransferApp:
     def select_files(self):
         paths = filedialog.askopenfilenames(
             title="Select media file(s)",
+            initialdir=self.settings.default_source,
             filetypes=MEDIA_FILETYPES,
         )
         if paths:
@@ -102,7 +103,9 @@ class FileTransferApp:
             self.refresh_selection_list()
 
     def select_folder(self):
-        path = filedialog.askdirectory(title="Select media folder")
+        path = filedialog.askdirectory(
+            title="Select media folder", initialdir=self.settings.default_source
+        )
         if path:
             self.selected_paths = [path]
             self.refresh_selection_list()
@@ -171,7 +174,15 @@ class FileTransferApp:
                 dest,
                 lambda done, name: self.msg_queue.put(("progress", done, name)),
             )
-            self.msg_queue.put(("done", len(paths)))
+            scan_note = ""
+            if self.settings.plex_token:
+                self.msg_queue.put(("status", "Transfer complete — asking Plex to scan..."))
+                try:
+                    library = transfer_mod.scan_plex_library(client, self.settings.plex_token, dest)
+                    scan_note = f", Plex scanning {library}"
+                except Exception as exc:
+                    scan_note = f", but Plex scan failed: {exc}"
+            self.msg_queue.put(("done", len(paths), scan_note))
         except Exception as exc:
             self.msg_queue.put(("error", f"Transfer failed: {exc}"))
         finally:
@@ -197,8 +208,10 @@ class FileTransferApp:
             self.status_var.set(f"{done / 1e6:,.1f} / {total / 1e6:,.1f} MB — {name}")
         elif kind == "done":
             self.progress["value"] = self.progress["maximum"]
-            self.status_var.set(f"Transfer complete — {msg[1]} item(s) sent")
+            self.status_var.set(f"Transfer complete — {msg[1]} item(s) sent{msg[2]}")
             self.transfer_button.state(["!disabled"])
+        elif kind == "status":
+            self.status_var.set(msg[1])
         elif kind == "error":
             self.status_var.set(msg[1])
             self.transfer_button.state(["!disabled"])

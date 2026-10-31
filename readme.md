@@ -22,3 +22,7 @@ pip install -r requirements.txt
 # 4. Running the programme
 
 - `python main.py`
+
+## Plex library scan
+
+Set `PLEX_TOKEN` in `.env` (see `.env.example` for how to find it) and Plex will scan the destination folder after each transfer. The request is sent with `curl` on the Pi over the same SSH connection, so `curl` must be installed there.

@@ -30,6 +30,8 @@ class Settings:
         self.pi_host = get("PI_HOST")
         self.pi_port = int(get("PI_PORT", "22"))
         self.default_dest = get("PI_DEFAULT_DEST", "/home")
+        self.default_source = get("LOCAL_DEFAULT_SOURCE", "/mnt/hdd/Media")
+        self.plex_token = get("PLEX_TOKEN")
 
     @property
     def is_configured(self) -> bool:
